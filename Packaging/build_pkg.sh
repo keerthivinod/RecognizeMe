@@ -293,7 +293,7 @@ verify_bundle_metadata() {
         echo "ERROR: SUPublicEDKey missing from RecognizeMe.app/Contents/Info.plist" >&2
         exit 1
     fi
-    if [ "$app_su_autocheck" != "true" ] || [ "$app_su_autodownload" != "true" ] || [ "$app_su_signed_feed" != "true" ] || [ "$app_su_interval" != "86400" ]; then
+    if [ "$app_su_autocheck" != "true" ] || [ "$app_su_autodownload" != "false" ] || [ "$app_su_signed_feed" != "true" ] || [ "$app_su_interval" != "86400" ]; then
         echo "ERROR: Unexpected Sparkle Info.plist settings: autoCheck=$app_su_autocheck autoDownload=$app_su_autodownload signedFeed=$app_su_signed_feed interval=$app_su_interval" >&2
         exit 1
     fi
@@ -440,7 +440,9 @@ sign_sparkle_framework() {
         if [ "${#CODESIGN_KEYCHAIN_ARGS[@]}" -gt 0 ]; then
             common_args+=("${CODESIGN_KEYCHAIN_ARGS[@]}")
         fi
-    elif [ "$mode" = "apple-development" ]; then
+    elif [ "$mode" = "apple-development" ] || [ "$mode" = "adhoc" ]; then
+        # Local fork: keep Hardened Runtime on ad-hoc builds too (blocks DYLD injection into the
+        # process that holds Accessibility + the escrowed login password).
         common_args+=(--options runtime)
     fi
 
@@ -547,8 +549,14 @@ PY_ENT
             ACTIVE_SIGN_LABEL="ad-hoc (--allow-adhoc)"
             echo "    WARNING: Falling back to ad-hoc signing (--allow-adhoc). Camera/Accessibility TCC & Keychain ACLs may need re-granting."
             sign_sparkle_framework "-" "adhoc"
-            codesign --force --sign - \
-              --entitlements "$ROOT/RecognizeMe/RecognizeMe.entitlements" \
+            # Ad-hoc signatures carry no Team ID, so Hardened Runtime library validation would refuse the
+            # embedded Sparkle.framework. Relax ONLY library validation for ad-hoc builds; the rest of the
+            # Hardened Runtime (DYLD_* env-var injection block, no debugger attach) stays enforced.
+            local adhoc_entitlements="$BUILD_ROOT/adhoc.entitlements"
+            /bin/cp "$ROOT/RecognizeMe/RecognizeMe.entitlements" "$adhoc_entitlements"
+            /usr/libexec/PlistBuddy -c "Add :com.apple.security.cs.disable-library-validation bool true" "$adhoc_entitlements"
+            codesign --force --options runtime --sign - \
+              --entitlements "$adhoc_entitlements" \
               "$STAGE_APP/RecognizeMe.app"
             codesign --force --sign - \
               "$STAGE_PREFPANE/RecognizeMe.prefPane"

@@ -59,8 +59,8 @@ private nonisolated func testT1BundleConfiguration(appURL: URL, repoRoot: URL) t
 
     try check((plist["SUEnableAutomaticChecks"] as? Bool) == true, "SUEnableAutomaticChecks must be true")
     try check((plist["SUScheduledCheckInterval"] as? Int) == 86400, "SUScheduledCheckInterval must be 86400")
-    try check((plist["SUAutomaticallyUpdate"] as? Bool) == true, "SUAutomaticallyUpdate must be true")
-    try check((plist["SUAllowsAutomaticUpdates"] as? Bool) == true, "SUAllowsAutomaticUpdates must be true")
+    try check((plist["SUAutomaticallyUpdate"] as? Bool) == false, "SUAutomaticallyUpdate must be false (updates require user consent)")
+    try check((plist["SUAllowsAutomaticUpdates"] as? Bool) == false, "SUAllowsAutomaticUpdates must be false (updates require user consent)")
     try check((plist["SUEnableSystemProfiling"] as? Bool) == false, "SUEnableSystemProfiling must be false")
     try check((plist["SUEnableJavaScript"] as? Bool) == false, "SUEnableJavaScript must be false")
     try check((plist["SUVerifyUpdateBeforeExtraction"] as? Bool) == true, "SUVerifyUpdateBeforeExtraction must be true")

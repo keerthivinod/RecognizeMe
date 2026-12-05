@@ -5,7 +5,8 @@
 //
 //  Manages automatic and user-initiated app updates via Sparkle 2 (`SPUStandardUpdaterController`):
 //    - Background check on agent startup + scheduled every 24 hours (`SUScheduledCheckInterval = 86400`).
-//    - Silent background download (`SUAutomaticallyUpdate = YES`) with strict EdDSA signature
+//    - Updates are never installed silently (`SUAutomaticallyUpdate = NO`, `SUAllowsAutomaticUpdates = NO`):
+//      Sparkle shows its standard prompt and installs only after user consent, with strict EdDSA signature
 //      verification (`SUPublicEDKey`, `SURequireSignedFeed = YES`, `SUVerifyUpdateBeforeExtraction = YES`)
 //      and Apple code-signing identity consistency enforcement before install.
 //    - Uses Sparkle's standard update UI (zero custom update UI) while coordinating `LSUIElement`
